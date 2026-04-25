@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Location Search</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #e2e8f0;
+            padding: 20px 0;
+            margin-bottom: 40px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #1e3a5f 0%, #0ea5e9 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+
+        .header-text h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e3a5f;
+        }
+
+        .header-text p {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 6px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e2e8f0;
+        }
+
+        .card h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 16px;
+        }
+
+        .card p {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 16px;
+        }
+
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+        }
+
+        .upload-zone:hover {
+            border-color: #0ea5e9;
+            background: #f0f9ff;
+        }
+
+        .upload-zone.drag-active {
+            border-color: #0ea5e9;
+            background: #f0f9ff;
+        }
+
+        .upload-icon {
+            font-size: 32px;
+            color: #0ea5e9;
+            margin-bottom: 12px;
+        }
+
+        .upload-text {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+
+        .upload-subtext {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .button {
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 12px;
+        }
+
+        .button:hover {
+            background: #0284c7;
+        }
+
+        .button:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .button-secondary {
+            background: white;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .button-secondary:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        .success-message {
+            background: #dcfce7;
+            border: 1px solid #86efac;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 16px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #166534;
+        }
+
+        .success-message.show {
+            display: flex;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 16px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #991b1b;
+        }
+
+        .error-message.show {
+            display: flex;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            color: #1e293b;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #1e293b;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+
+        .results-container {
+            display: grid;
+            gap: 12px;
+        }
+
+        .result-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .result-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: #0ea5e9;
+        }
+
+        .result-info {
+            flex: 1;
+        }
+
+        .result-id {
+            font-weight: 600;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .result-coords {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .coord-value {
+            background: #f1f5f9;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #1e293b;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .action-button {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .action-button:hover {
+            background: #f8fafc;
+            border-color: #0ea5e9;
+            color: #0ea5e9;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+
+        .empty-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+            font-size: 13px;
+            border-top: 1px solid #e2e8f0;
+            margin-top: 40px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .map-link {
+            color: #0ea5e9;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+
+        .map-link:hover {
+            color: #0284c7;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-content">
+            <div class="header-icon">📍</div>
+            <div class="header-text">
+                <h1>Excel Location Search</h1>
+                <p>Find coordinates in your data</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="main-grid">
+            <!-- Left Column: Upload & Configuration -->
+            <div>
+                <!-- Upload Section -->
+                <div class="card">
+                    <h2>Step 1: Upload Excel File</h2>
+                    
+                    <div id="successMessage" class="success-message">
+                        <span>✓</span>
+                        <span>File uploaded successfully</span>
+                    </div>
+                    
+                    <div id="errorMessage" class="error-message">
+                        <span>✕</span>
+                        <span id="errorText"></span>
+                    </div>
+
+                    <div id="uploadZone" class="upload-zone">
+                        <div class="upload-icon">⬆️</div>
+                        <div class="upload-text">Drag and drop your file here</div>
+                        <div class="upload-subtext">or click to browse</div>
+                        <button class="button" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+                    </div>
+                    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileSelect(event)">
+                </div>
+
+                <!-- Configuration Section -->
+                <div id="configSection" class="card hidden" style="margin-top: 20px;">
+                    <h2>Step 2: Configure Columns</h2>
+                    <p>Select which columns contain the ID/Name for searching and the latitude/longitude for output.</p>
+
+                    <div class="form-group">
+                        <label class="form-label">ID or Name Column (for searching)</label>
+                        <select id="idColumn" class="form-select">
+                            <option value="">Select ID column...</option>
+                        </select>
+                        <small style="color: #64748b; font-size: 12px; margin-top: 4px; display: block;">This column will be used to search for records</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Latitude Column</label>
+                        <select id="latColumn" class="form-select">
+                            <option value="">Select latitude column...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Longitude Column</label>
+                        <select id="longColumn" class="form-select">
+                            <option value="">Select longitude column...</option>
+                        </select>
+                    </div>
+
+                    <button class="button" onclick="saveConfiguration()" style="width: 100%;">Save Configuration</button>
+                </div>
+            </div>
+
+            <!-- Right Column: Search & Results -->
+            <div>
+                <!-- Search Section -->
+                <div class="card">
+                    <h2>Step 3: Search</h2>
+                    
+                    <div id="searchSection" class="hidden">
+                        <div class="search-box">
+                            <input type="text" id="searchInput" class="search-input" placeholder="Enter ID or name to search..." oninput="performSearch()">
+                            <button class="button" onclick="performSearch()">🔍</button>
+                        </div>
+                        <small style="color: #64748b; font-size: 12px;">Search is case-insensitive and matches partial text</small>
+
+                        <!-- Results -->
+                        <div id="resultsContainer" style="margin-top: 20px;">
+                            <div class="empty-state">
+                                <div class="empty-icon">🔍</div>
+                                <div>Enter a search query to find locations</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="notConfiguredMessage" class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <div>Upload and configure your Excel file to start searching</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>Built with HTML, CSS, and JavaScript. Upload your Excel file to search for location coordinates.</p>
+    </div>
+
+    <script>
+        let excelData = [];
+        let columns = [];
+        let config = null;
+
+        // Handle file selection
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    
+                    if (!worksheet) {
+                        showError('No data found in Excel file');
+                        return;
+                    }
+
+                    excelData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    if (excelData.length === 0) {
+                        showError('Excel file is empty');
+                        return;
+                    }
+
+                    columns = Object.keys(excelData[0]);
+                    config = null;
+
+                    // Show success message
+                    document.getElementById('successMessage').classList.add('show');
+                    document.getElementById('errorMessage').classList.remove('show');
+
+                    // Show configuration section
+                    document.getElementById('configSection').classList.remove('hidden');
+
+                    // Populate dropdowns
+                    populateDropdowns();
+
+                    // Hide upload zone
+                    document.getElementById('uploadZone').style.display = 'none';
+
+                } catch (error) {
+                    showError(error.message || 'Failed to parse Excel file');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Populate column dropdowns
+        function populateDropdowns() {
+            const idSelect = document.getElementById('idColumn');
+            const latSelect = document.getElementById('latColumn');
+            const longSelect = document.getElementById('longColumn');
+
+            // Clear existing options
+            [idSelect, latSelect, longSelect].forEach(select => {
+                select.innerHTML = '<option value="">Select column...</option>';
+            });
+
+            // Add columns to dropdowns
+            columns.forEach(col => {
+                [idSelect, latSelect, longSelect].forEach(select => {
+                    const option = document.createElement('option');
+                    option.value = col;
+                    option.textContent = col;
+                    select.appendChild(option);
+                });
+            });
+        }
+
+        // Save configuration
+        function saveConfiguration() {
+            const idColumn = document.getElementById('idColumn').value;
+            const latColumn = document.getElementById('latColumn').value;
+            const longColumn = document.getElementById('longColumn').value;
+
+            if (!idColumn || !latColumn || !longColumn) {
+                showError('Please select all required columns');
+                return;
+            }
+
+            config = {
+                idColumn,
+                latColumn,
+                longColumn
+            };
+
+            // Show search section
+            document.getElementById('searchSection').classList.remove('hidden');
+            document.getElementById('notConfiguredMessage').classList.add('hidden');
+
+            // Hide configuration section
+            document.getElementById('configSection').classList.add('hidden');
+
+            showSuccess('Configuration saved! Ready to search.');
+        }
+
+        // Perform search
+        function performSearch() {
+            if (!config) return;
+
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const resultsContainer = document.getElementById('resultsContainer');
+
+            if (!query) {
+                resultsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <div>Enter a search query to find locations</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const results = excelData.filter(row => {
+                const idValue = String(row[config.idColumn] || '').toLowerCase();
+                return idValue.includes(query);
+            }).filter(row => {
+                const lat = parseFloat(row[config.latColumn]);
+                const long = parseFloat(row[config.longColumn]);
+                return !isNaN(lat) && !isNaN(long);
+            });
+
+            if (results.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="no-results">
+                        <div style="font-size: 24px; margin-bottom: 8px;">📍</div>
+                        <div>No results found for "${query}"</div>
+                    </div>
+                `;
+                return;
+            }
+
+            resultsContainer.innerHTML = `
+                <div style="margin-bottom: 12px; font-size: 14px; color: #64748b;">
+                    Found <strong>${results.length}</strong> ${results.length === 1 ? 'match' : 'matches'}
+                </div>
+                <div class="results-container">
+                    ${results.map((result, index) => {
+                        const lat = parseFloat(result[config.latColumn]);
+                        const long = parseFloat(result[config.longColumn]);
+                        const id = String(result[config.idColumn]);
+                        const mapsUrl = `https://www.google.com/maps/search/${lat},${long}/@${lat},${long},15z`;
+                        
+                        return `
+                            <div class="result-card">
+                                <div class="result-info">
+                                    <div class="result-id">
+                                        📍 ${id}
+                                    </div>
+                                    <div class="result-coords">
+                                        <strong>Latitude:</strong> <span class="coord-value">${lat.toFixed(6)}</span>
+                                    </div>
+                                    <div class="result-coords">
+                                        <strong>Longitude:</strong> <span class="coord-value">${long.toFixed(6)}</span>
+                                    </div>
+                                    <a href="${mapsUrl}" target="_blank" class="map-link">
+                                        📍 View on Google Maps
+                                    </a>
+                                </div>
+                                <div class="result-actions">
+                                    <button class="action-button" onclick="copyCoordinates('${lat}', '${long}')">
+                                        📋 Copy
+                                    </button>
+                                    <button class="action-button" onclick="window.open('${mapsUrl}', '_blank')">
+                                        🔗 Maps
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // Copy coordinates to clipboard
+        function copyCoordinates(lat, long) {
+            const text = `${lat}, ${long}`;
+            navigator.clipboard.writeText(text);
+            showSuccess('Coordinates copied to clipboard');
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorMsg = document.getElementById('errorMessage');
+            document.getElementById('errorText').textContent = message;
+            errorMsg.classList.add('show');
+            document.getElementById('successMessage').classList.remove('show');
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            const successMsg = document.getElementById('successMessage');
+            successMsg.textContent = '✓ ' + message;
+            successMsg.classList.add('show');
+            document.getElementById('errorMessage').classList.remove('show');
+            setTimeout(() => {
+                successMsg.classList.remove('show');
+            }, 3000);
+        }
+
+        // Drag and drop handling
+        const uploadZone = document.getElementById('uploadZone');
+
+        uploadZone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('drag-active');
+        });
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('drag-active');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('drag-active');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('drag-active');
+            
+            const files = e.dataTransfer.files;
+            if (files && files[0]) {
+                const file = files[0];
+                if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls') || file.name.endsWith('.csv')) {
+                    const event = { target: { files: [file] } };
+                    handleFileSelect(event);
+                } else {
+                    showError('Please upload an Excel file (.xlsx, .xls) or CSV file');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
